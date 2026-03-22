@@ -1,156 +1,104 @@
-function setMessage(elementId, text, type = "") {
-  const element = document.getElementById(elementId);
-  if (!element) return;
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
 
-  element.textContent = text;
-  element.classList.remove("error", "success");
+const firebaseConfig = {
+  apiKey: "AIzaSyAsZAgyH6dg5_Cr0ZfhNUV9Fwq5DyCHqKo",
+  authDomain: "anthenticate.firebaseapp.com",
+  projectId: "anthenticate",
+  storageBucket: "anthenticate.firebasestorage.app",
+  messagingSenderId: "235545069893",
+  appId: "1:235545069893:web:dc98bb2877ea6cc025d62c"
+};
 
-  if (type) {
-    element.classList.add(type);
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const loginForm = document.getElementById("login-form");
+
+loginForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("login-email").value;
+  const password = document.getElementById("login-password").value;
+
+  try {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    alert("Connexion réussie : " + userCredential.user.email);
+    window.location.href = "dashboard.html";
+  } catch (error) {
+    alert("Erreur : " + error.message);
   }
-}
+});
 
-function isValidEmail(email) {
-  return /\S+@\S+\.\S+/.test(email);
-}
+const registerForm = document.getElementById("register-form");
 
-document.addEventListener("DOMContentLoaded", () => {
-  const page = document.body.dataset.page;
+registerForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-  if (page === "login") {
-    const loginForm = document.getElementById("login-form");
+  const email = document.getElementById("register-email").value;
+  const password = document.getElementById("register-password").value;
 
-    loginForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const email = document.getElementById("login-email").value.trim();
-      const password = document.getElementById("login-password").value.trim();
-
-      if (!email || !password) {
-        setMessage("login-message", "Veuillez renseigner l'e-mail et le mot de passe.", "error");
-        return;
-      }
-
-      if (!isValidEmail(email)) {
-        setMessage("login-message", "L'adresse e-mail saisie n'est pas valide.", "error");
-        return;
-      }
-
-      setMessage(
-        "login-message",
-        "Formulaire prêt. À compléter avec Firebase Authentication (connexion).",
-        "success"
-      );
-
-      // TODO Firebase :
-      // 1. Importer/initialiser Firebase
-      // 2. Récupérer auth
-      // 3. Appeler signInWithEmailAndPassword(auth, email, password)
-      // 4. Rediriger vers dashboard.html en cas de succès (window.location.href = "dashboard.html")
-    });
+  try {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    alert("Compte créé !");
+    window.location.href = "dashboard.html";
+  } catch (error) {
+    alert("Erreur : " + error.message);
   }
+});
 
-  if (page === "register") {
-    const registerForm = document.getElementById("register-form");
+const forgotForm = document.getElementById("forgot-password-form");
 
-    registerForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
+forgotForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-      const name = document.getElementById("register-name").value.trim();
-      const email = document.getElementById("register-email").value.trim();
-      const password = document.getElementById("register-password").value;
-      const passwordConfirm = document.getElementById("register-password-confirm").value;
+  const email = document.getElementById("forgot-email").value;
 
-      if (!name || !email || !password || !passwordConfirm) {
-        setMessage("register-message", "Tous les champs sont obligatoires.", "error");
-        return;
-      }
-
-      if (!isValidEmail(email)) {
-        setMessage("register-message", "L'adresse e-mail saisie n'est pas valide.", "error");
-        return;
-      }
-
-      if (password.length < 6) {
-        setMessage(
-          "register-message",
-          "Le mot de passe doit comporter au moins 6 caractères.",
-          "error"
-        );
-        return;
-      }
-
-      if (password !== passwordConfirm) {
-        setMessage("register-message", "Les mots de passe ne correspondent pas.", "error");
-        return;
-      }
-
-      setMessage(
-        "register-message",
-        "Formulaire prêt. À compléter avec Firebase Authentication (création de compte).",
-        "success"
-      );
-
-      // TODO Firebase :
-      // createUserWithEmailAndPassword...
-    });
+  try {
+    await sendPasswordResetEmail(auth, email);
+    alert("Email de réinitialisation envoyé !");
+  } catch (error) {
+    alert("Erreur : " + error.message);
   }
+});
 
-  if (page === "forgot-password") {
-    const forgotForm = document.getElementById("forgot-password-form");
-
-    forgotForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const email = document.getElementById("forgot-email").value.trim();
-
-      if (!email) {
-        setMessage("forgot-message", "Veuillez saisir votre adresse e-mail.", "error");
-        return;
-      }
-
-      if (!isValidEmail(email)) {
-        setMessage("forgot-message", "L'adresse e-mail saisie n'est pas valide.", "error");
-        return;
-      }
-
-      setMessage(
-        "forgot-message",
-        "Formulaire prêt. À compléter avec Firebase Authentication (réinitialisation).",
-        "success"
-      );
-
-      // TODO Firebase :
-      // sendPasswordResetEmail...
-    });
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    console.log("Utilisateur connecté :", user.email);
+  } else {
+    console.log("Utilisateur non connecté");
   }
+});
 
-  if (page === "dashboard") {
-    const userDisplay = document.getElementById("user-display");
-    const logoutButton = document.getElementById("logout-button");
-    const logoutLink = document.getElementById("logout-link");
+const logoutBtn = document.getElementById("logout-button");
 
-    if (userDisplay) {
-      userDisplay.textContent = "Professionnel connecté (simulation)";
-    }
+logoutBtn?.addEventListener("click", async () => {
+  await signOut(auth);
+  alert("Déconnecté !");
+  window.location.href = "index.html";
+});
+const googleBtn = document.getElementById("google-login");
 
-    const logoutHandler = (event) => {
-      event.preventDefault();
+googleBtn?.addEventListener("click", async () => {
+  const provider = new GoogleAuthProvider();
 
-      setMessage(
-        "dashboard-message",
-        "Déconnexion simulée. À compléter avec Firebase Authentication.",
-        "success"
-      );
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
 
-      // TODO Firebase : 
-      // signOut...
-    };
+    alert("Connecté avec Google : " + user.email);
 
-    logoutButton?.addEventListener("click", logoutHandler);
-    logoutLink?.addEventListener("click", logoutHandler);
-
-    // TODO Firebase :
-    // onAuthStateChanged...
+    window.location.href = "dashboard.html";
+  } catch (error) {
+    alert("Erreur Google : " + error.message);
   }
 });
